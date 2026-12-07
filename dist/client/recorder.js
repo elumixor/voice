@@ -167,6 +167,9 @@ export const microphone = async (push) => {
         const rate = stream.getAudioTracks()[0]?.getSettings().sampleRate;
         ctx = new AudioContext(rate ? { sampleRate: rate } : undefined);
         const audio = ctx;
+        // a context made after an await may start suspended (autoplay rules): the mic press allows it to run
+        if (audio.state === "suspended")
+            await audio.resume().catch(() => undefined);
         const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
         await audio.audioWorklet.addModule(url);
         URL.revokeObjectURL(url);
