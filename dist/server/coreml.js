@@ -11,13 +11,14 @@ import { helper } from "./process.js";
  */
 export function parakeetCoreML(options = {}) {
     const binary = options.binary ?? join(homedir(), ".cache/fluidaudio/parakeet-serve/.build/release/parakeet-serve");
-    const worker = helper(() => {
+    const worker = helper(() => spawn(binary, [], { stdio: ["pipe", "pipe", "ignore"] }), options.idleMs ?? 0);
+    const check = () => {
         if (!existsSync(binary))
             throw new Error(`no parakeet-serve at ${binary}`);
-        return spawn(binary, [], { stdio: ["pipe", "pipe", "ignore"] });
-    }, options.idleMs ?? 0);
+    };
     return {
         async transcribe(wav) {
+            check();
             const dir = await mkdtemp(join(tmpdir(), "voice-"));
             try {
                 const path = join(dir, "a.wav");
@@ -28,7 +29,10 @@ export function parakeetCoreML(options = {}) {
                 void rm(dir, { recursive: true, force: true });
             }
         },
-        warm: worker.warm,
+        async warm() {
+            check();
+            await worker.warm();
+        },
         close: worker.stop,
     };
 }

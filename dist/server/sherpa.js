@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { clean } from "../core/index.js";
 import { helper, run } from "./process.js";
 export const PARAKEET_V3 = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
@@ -31,7 +32,7 @@ export function sherpaParakeet(options) {
         throw err;
     }));
     const worker = helper(() => spawn(options.runtime ?? process.execPath, [
-        new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url).pathname,
+        fileURLToPath(new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url)),
         dir,
         String(options.threads ?? 4),
     ], {

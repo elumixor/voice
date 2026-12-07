@@ -37,23 +37,27 @@ test("a pause ends the piece with its final text; silence alone is never sent", 
   expect(await rec.stop()).toBe("");
 });
 
-test("a cut without apply drops the final text; stop gives the last piece", async () => {
+test("a cut without apply skips the final pass once text was shown; unshown words still come", async () => {
   const { source, feed } = fake();
   const done: string[] = [];
+  let calls = 0;
   const rec = createRecorder({
     source,
-    every: 10_000,
-    transcribe: async () => "words",
+    every: 5,
+    transcribe: async () => (calls++, "words"),
     onText: () => {},
     onDone: (t) => done.push(t),
   });
   await rec.start();
   feed(loud());
-  expect(await rec.cut(false)).toBe("words");
-  expect(done).toEqual([]);
+  expect(await rec.cut(false)).toBe("words"); // nothing shown yet: kept
   feed(loud());
-  expect(await rec.stop()).toBe("words");
-  expect(done).toEqual(["words"]);
+  await new Promise((r) => setTimeout(r, 20)); // a tick shows it
+  const before = calls;
+  expect(await rec.cut(false)).toBe("");
+  expect(calls).toBe(before);
+  expect(await rec.stop()).toBe("");
+  expect(done).toEqual(["words", ""]);
   expect(rec.active).toBe(false);
 });
 

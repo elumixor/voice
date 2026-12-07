@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { clean } from "../core/index.ts";
 import type { Engine } from "./engine.ts";
 import { helper, run } from "./process.ts";
@@ -53,7 +54,7 @@ export function sherpaParakeet(options: SherpaOptions): Engine {
       spawn(
         options.runtime ?? process.execPath,
         [
-          new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url).pathname,
+          fileURLToPath(new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url)),
           dir,
           String(options.threads ?? 4),
         ],

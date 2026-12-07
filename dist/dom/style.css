@@ -22,6 +22,9 @@
 /* the listening dot after the live piece */
 .voice-live::after {
   content: "";
+}
+.voice-dot,
+.voice-live::after {
   display: inline-block;
   width: 7px;
   height: 7px;
@@ -61,6 +64,7 @@ textarea.voice-listening {
   .voice-in {
     animation: none;
   }
+  .voice-dot,
   .voice-live::after {
     animation: none;
   }

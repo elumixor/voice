@@ -6,7 +6,12 @@ export function httpTranscriber(url, options = {}) {
         const headers = new Headers(extra);
         headers.set("content-type", "audio/wav");
         const target = prompt ? `${url}${url.includes("?") ? "&" : "?"}prompt=${encodeURIComponent(prompt)}` : url;
-        const res = await send(target, { method: "POST", headers, body: wav });
+        const res = await send(target, {
+            method: "POST",
+            headers,
+            body: wav,
+            signal: AbortSignal.timeout(options.timeoutMs ?? 15000),
+        });
         if (!res.ok)
             throw new Error((await res.text().catch(() => "")) || `voice ${res.status}`);
         return (await res.json()).text ?? "";

@@ -3,15 +3,24 @@ import type { Target } from "./target.ts";
 
 /**
  * Dictation into a contenteditable: the piece being spoken is a real span in the text, at the caret where it began (else
- * the end), its new and corrected words fading in. The words are text like any other: click one and fix it while you
- * go on speaking. A hand edit lets go of the piece where it stands; the next piece starts at the caret.
+ * the end), its new and corrected words fading in. The words are text like any other: click into the piece and it is
+ * yours to fix (it stops changing), while the next words start a new piece. A piece something else changed (the host
+ * dropped a chip into it) is let go too, never overwritten.
  *
  * The span only ever holds text and word spans, so a host that walks its editor's nodes for the message reads it as
  * text. `onWrite` is called after each change the dictation makes (the host saves its draft, updates its send button).
  */
+/** `s` holds only what the dictation wrote: the same text, no element but its word spans (a chip dropped in = edited). */
+const intact = (s: HTMLElement, wrote: string) =>
+  s.isConnected && s.textContent === wrote && !s.querySelector(":scope > :not(.voice-in), .voice-in *");
+
 export function editableTarget(el: HTMLElement, options: { onWrite?: () => void } = {}): Target {
   let span: HTMLSpanElement | undefined;
+  /** The live span's words shown last (only new ones animate) and its text as written (anything else = edited). */
   let shown: string[] = [];
+  let wrote = "";
+  /** Bumped when the user takes over: finals for pieces cut before it are dropped. */
+  let generation = 0;
   let writing = false;
 
   const selectionIn = () => {
@@ -19,46 +28,53 @@ export function editableTarget(el: HTMLElement, options: { onWrite?: () => void 
     return sel?.rangeCount && el.contains(sel.anchorNode) ? sel.getRangeAt(0) : undefined;
   };
 
-  /** The live piece's span: made at the caret (or the end) when a piece starts. */
+  /** The live piece's span: made at the caret (or the end) when a piece starts; a selection is kept, not replaced. */
   function ensure() {
-    if (span?.isConnected) return span;
+    if (span && intact(span, wrote)) return span;
+    span?.classList.remove("voice-live");
     span = document.createElement("span");
     span.className = "voice-live";
-    const at = selectionIn();
+    const sel = selectionIn();
+    const at = sel?.cloneRange();
     if (at) {
-      at.deleteContents();
+      at.collapse(false);
       at.insertNode(span);
     } else el.append(span);
+    // the caret was where the piece began: it goes after it, so the piece grows before it
+    if (sel?.collapsed && document.activeElement === el) {
+      const r = document.createRange();
+      r.setStartAfter(span);
+      r.collapse(true);
+      getSelection()?.removeAllRanges();
+      getSelection()?.addRange(r);
+    }
     shown = [];
+    wrote = "";
     return span;
   }
 
-  /** The text before the span, for the space between it and the piece. */
+  /** The text before `s` (a `<br>` as a line break), for the space between it and the piece. */
   function before(s: HTMLElement) {
     const r = document.createRange();
     r.setStart(el, 0);
     r.setEndBefore(s);
-    return r.toString();
+    let text = "";
+    const walk = (n: Node) => {
+      if (n.nodeType === Node.TEXT_NODE) text += n.textContent ?? "";
+      else if (n.nodeName === "BR") text += "\n";
+      else n.childNodes.forEach(walk);
+    };
+    walk(r.cloneContents());
+    return text;
   }
 
-  /** The caret goes after the piece when it was in it or right after it (or nowhere in the box). */
-  function follow(s: HTMLElement, hadCaret: boolean) {
-    if (!hadCaret || document.activeElement !== el) return;
-    const r = document.createRange();
-    r.setStartAfter(s);
-    r.collapse(true);
-    const sel = getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(r);
-  }
-
-  function render(text: string) {
-    const s = ensure();
+  /** Writes `text` into `s`, the words new since `seen` fading in; returns the words now shown. */
+  function paint(s: HTMLElement, text: string, seen: readonly string[]) {
     const at = selectionIn();
     const hadCaret =
-      !at || s.contains(at.startContainer) || (at.startContainer === el && el.childNodes[at.startOffset - 1] === s);
-    const { tokens, words } = layout(joinPiece(before(s), text), shown);
-    shown = words;
+      document.activeElement === el &&
+      (!at || (at.startContainer === el && el.childNodes[at.startOffset - 1] === s) || s.contains(at.startContainer));
+    const { tokens, words } = layout(joinPiece(before(s), text), seen);
     s.replaceChildren(
       ...tokens.map((t) => {
         if ("gap" in t || !t.fresh) return document.createTextNode("gap" in t ? t.gap : t.text);
@@ -69,39 +85,73 @@ export function editableTarget(el: HTMLElement, options: { onWrite?: () => void 
         return w;
       }),
     );
-    follow(s, hadCaret);
+    if (hadCaret) {
+      const r = document.createRange();
+      r.setStartAfter(s);
+      r.collapse(true);
+      const sel = getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(r);
+    }
     writing = true;
     try {
       options.onWrite?.();
     } finally {
       writing = false;
     }
+    return words;
   }
 
-  /** Lets go of the piece where it stands: its nodes stay, it is no longer replaced. */
-  function release() {
+  function letGo() {
     span?.classList.remove("voice-live");
     span = undefined;
     shown = [];
+    wrote = "";
   }
 
   return {
-    live: render,
-    settle(text) {
-      if (text) render(text);
-      release();
+    live(text) {
+      const s = ensure();
+      shown = paint(s, text, shown);
+      wrote = s.textContent ?? "";
+    },
+    detach() {
+      const s = span;
+      if (!s || !intact(s, wrote)) return void letGo();
+      const gen = generation;
+      let seen = shown;
+      let mine = wrote;
+      letGo();
+      return (text) => {
+        if (!text || gen !== generation || !intact(s, mine)) return;
+        seen = paint(s, text, seen);
+        mine = s.textContent ?? "";
+      };
+    },
+    release() {
+      generation++;
+      letGo();
     },
     onEdit(fn) {
-      const handler = () => !writing && fn();
-      el.addEventListener("beforeinput", handler);
-      return () => el.removeEventListener("beforeinput", handler);
+      const typed = () => !writing && fn();
+      // a click (or the arrows) into the live piece: he is fixing a word, it must stop changing under him
+      const moved = () => {
+        const a = getSelection()?.anchorNode;
+        if (span && a && span.contains(a) && !writing) fn();
+      };
+      el.addEventListener("beforeinput", typed);
+      document.addEventListener("selectionchange", moved);
+      return () => {
+        el.removeEventListener("beforeinput", typed);
+        document.removeEventListener("selectionchange", moved);
+      };
     },
     listening(on) {
       el.classList.toggle("voice-listening", on);
-      if (!on) release();
+      if (!on) letGo();
     },
     dispose() {
-      release();
+      letGo();
       el.classList.remove("voice-listening");
     },
   };

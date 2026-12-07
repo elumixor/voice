@@ -25,6 +25,7 @@ export function whisperCpp(options: WhisperOptions = {}): Engine {
   const base = `http://127.0.0.1:${port}`;
   let proc: ChildProcess | undefined;
   let ready: Promise<void> | undefined;
+  let hooked = false;
 
   const up = () =>
     fetch(base).then(
@@ -43,10 +44,22 @@ export function whisperCpp(options: WhisperOptions = {}): Engine {
       },
     );
     proc = p;
-    p.on("exit", () => proc === p && ((proc = undefined), (ready = undefined)));
-    process.on("exit", () => p.kill());
+    let failed: Error | undefined;
+    p.on("error", (err) => {
+      failed = err;
+    });
+    p.on("exit", () => {
+      if (proc !== p) return;
+      proc = undefined;
+      ready = undefined;
+    });
+    if (!hooked) {
+      hooked = true;
+      process.on("exit", () => proc?.kill());
+    }
     ready = (async () => {
       for (let i = 0; i < 120; i++) {
+        if (failed) throw failed;
         if (proc !== p) throw new Error("whisper-server exited");
         if (await up()) return;
         await new Promise((r) => setTimeout(r, 250));

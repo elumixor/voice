@@ -8,7 +8,10 @@ export function createRecorder(options) {
     const maxPieceMs = options.maxPieceMs ?? 20000;
     const source = options.source ?? microphone;
     let stopSource;
+    /** Bumped by every start and stop: a start that resolves after a stop gives its source straight back. */
+    let session = 0;
     let piece;
+    let ids = 0;
     let timer;
     let queue = Promise.resolve();
     let pending = 0;
@@ -22,23 +25,40 @@ export function createRecorder(options) {
     const wav = (p) => {
         const all = new Float32Array(p.length);
         let at = 0;
-        for (const c of p.chunks)
-            all.set(c, (at += c.length) - c.length);
-        return new Blob([encodeWav(downsample(all, p.rate, RATE))], { type: "audio/wav" });
+        for (const c of p.chunks) {
+            all.set(c, at);
+            at += c.length;
+        }
+        const rate = Math.min(p.rate, RATE);
+        return new Blob([encodeWav(downsample(all, p.rate, rate), rate)], { type: "audio/wav" });
     };
     const transcribe = (p) => options.transcribe(wav(p), options.prompt?.());
-    const fresh = (rate) => ({ chunks: [], length: 0, rate, spoke: false, quietMs: 0 });
-    /** The final text of `p`, after anything queued before it. */
+    const fresh = (rate) => ({
+        id: ++ids,
+        chunks: [],
+        length: 0,
+        rate,
+        spoke: false,
+        shown: false,
+        quietMs: 0,
+    });
+    /** The final text of `p`, after anything queued before it; `onDone` always hears of it. */
     const finish = (p, apply) => run(async () => {
-        if (!p.spoke)
+        if (!p.spoke || !apply)
             return "";
-        const text = await transcribe(p);
-        if (apply && text)
-            options.onDone(text);
+        return transcribe(p);
+    })
+        .catch((err) => {
+        fail(err);
+        return "";
+    })
+        .then((text) => {
+        options.onDone(text, p.id);
         return text;
-    }).catch((err) => (fail(err), ""));
+    });
     function push(samples, rate) {
-        const p = (piece ??= fresh(rate));
+        piece ??= fresh(rate);
+        const p = piece;
         p.chunks.push(samples);
         p.length += samples.length;
         const level = rms(samples);
@@ -56,8 +76,9 @@ export function createRecorder(options) {
         else {
             // nothing said yet: keep only a short lead, so silence never grows a request
             const keep = (LEAD_MS / 1000) * rate;
-            while (p.chunks.length > 1 && p.length - p.chunks[0].length > keep)
-                p.length -= p.chunks.shift().length;
+            while (p.chunks.length > 1 && p.length - (p.chunks[0]?.length ?? 0) > keep) {
+                p.length -= p.chunks.shift()?.length ?? 0;
+            }
         }
         if (p.spoke && (p.length / rate) * 1000 > maxPieceMs)
             void cut();
@@ -69,16 +90,25 @@ export function createRecorder(options) {
             return;
         void run(async () => {
             const text = await transcribe(p);
-            if (piece === p)
-                options.onText(text);
+            if (piece !== p)
+                return;
+            p.shown = true;
+            options.onText(text, p.id);
         }).catch(fail);
+    }
+    /** Ends `p` (the current piece, or the last one on stop). */
+    function end(p, apply) {
+        if (!p.spoke)
+            return Promise.resolve(""); // silence: nothing to report
+        options.onCut?.(p.id);
+        return finish(p, apply || (p.spoke && !p.shown));
     }
     function cut(apply = true) {
         const p = piece;
         if (!p)
             return Promise.resolve("");
         piece = fresh(p.rate);
-        return finish(p, apply);
+        return end(p, apply);
     }
     return {
         get active() {
@@ -87,18 +117,23 @@ export function createRecorder(options) {
         async start() {
             if (stopSource)
                 return;
+            const mine = ++session;
             piece = undefined;
-            stopSource = await source(push);
+            const stopIt = await source(push);
+            if (mine !== session)
+                return stopIt(); // stopped while the microphone was being opened
+            stopSource = stopIt;
             timer = setInterval(tick, every);
         },
         async stop() {
+            session++;
             clearInterval(timer);
             timer = undefined;
             stopSource?.();
             stopSource = undefined;
             const p = piece;
             piece = undefined;
-            return p ? finish(p, true) : "";
+            return p ? end(p, true) : "";
         },
         cut,
     };
@@ -121,28 +156,31 @@ export const microphone = async (push) => {
     const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
     });
-    const ctx = new AudioContext();
+    let ctx;
+    const release = () => {
+        for (const t of stream.getTracks())
+            t.stop();
+        void ctx?.close();
+    };
     try {
+        // the context at the microphone's own rate: Firefox refuses a source from a stream at another rate
+        const rate = stream.getAudioTracks()[0]?.getSettings().sampleRate;
+        ctx = new AudioContext(rate ? { sampleRate: rate } : undefined);
+        const audio = ctx;
         const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
-        await ctx.audioWorklet.addModule(url);
+        await audio.audioWorklet.addModule(url);
         URL.revokeObjectURL(url);
-        const tap = new AudioWorkletNode(ctx, "voice-tap");
-        tap.port.onmessage = (e) => push(e.data, ctx.sampleRate);
-        ctx.createMediaStreamSource(stream).connect(tap);
+        const tap = new AudioWorkletNode(audio, "voice-tap");
+        tap.port.onmessage = (e) => push(e.data, audio.sampleRate);
+        audio.createMediaStreamSource(stream).connect(tap);
         // a worklet only runs while connected towards the destination; a muted gain keeps it silent
-        const mute = ctx.createGain();
+        const mute = audio.createGain();
         mute.gain.value = 0;
-        tap.connect(mute).connect(ctx.destination);
+        tap.connect(mute).connect(audio.destination);
     }
     catch (err) {
-        for (const t of stream.getTracks())
-            t.stop();
-        void ctx.close();
+        release();
         throw err;
     }
-    return () => {
-        for (const t of stream.getTracks())
-            t.stop();
-        void ctx.close();
-    };
+    return release;
 };
