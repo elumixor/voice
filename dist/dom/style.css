@@ -1,0 +1,67 @@
+/*
+ * @elumixor/voice: the words of the piece being spoken. Theme with
+ *   --voice-accent  the colour a new word arrives in (default: currentColor's accent, #d97757)
+ *   --voice-rec     the listening dot (default #e5484d)
+ */
+.voice-in {
+  animation: voice-word-in 0.5s ease-out both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+@keyframes voice-word-in {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    color: var(--voice-accent, #d97757);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+    color: var(--voice-accent, #d97757);
+  }
+}
+/* the listening dot after the live piece */
+.voice-live::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--voice-rec, #e5484d);
+  vertical-align: middle;
+  animation: voice-pulse 1s ease-in-out infinite;
+  user-select: none;
+  pointer-events: none;
+}
+.voice-live:empty::after {
+  margin-left: 0;
+}
+@keyframes voice-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+/* textareaTarget: the copy laid over the textarea */
+.voice-overlay {
+  display: none;
+  position: absolute;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+.voice-overlay.on {
+  display: block;
+}
+textarea.voice-listening {
+  color: transparent !important;
+  caret-color: var(--voice-caret, CanvasText);
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-in {
+    animation: none;
+  }
+  .voice-live::after {
+    animation: none;
+  }
+}

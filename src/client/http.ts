@@ -1,4 +1,4 @@
-import type { Transcribe } from "../core/index";
+import type { Transcribe } from "../core/index.ts";
 
 export interface HttpOptions {
   /** Headers for each request (a bearer token); a function is called per request. */

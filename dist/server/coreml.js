@@ -1,0 +1,34 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { clean } from "../core/index.js";
+import { helper } from "./process.js";
+/**
+ * Parakeet v3 on Core ML (Apple silicon, the Neural Engine) through a small FluidAudio helper, `parakeet-serve`
+ * (README: build it). The fastest on a Mac.
+ */
+export function parakeetCoreML(options = {}) {
+    const binary = options.binary ?? join(homedir(), ".cache/fluidaudio/parakeet-serve/.build/release/parakeet-serve");
+    const worker = helper(() => {
+        if (!existsSync(binary))
+            throw new Error(`no parakeet-serve at ${binary}`);
+        return spawn(binary, [], { stdio: ["pipe", "pipe", "ignore"] });
+    }, options.idleMs ?? 0);
+    return {
+        async transcribe(wav) {
+            const dir = await mkdtemp(join(tmpdir(), "voice-"));
+            try {
+                const path = join(dir, "a.wav");
+                await writeFile(path, wav);
+                return clean(await worker.ask(path));
+            }
+            finally {
+                void rm(dir, { recursive: true, force: true });
+            }
+        },
+        warm: worker.warm,
+        close: worker.stop,
+    };
+}

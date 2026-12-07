@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createRecorder, type Source } from "../src/client/recorder";
+import { createRecorder, type Source } from "../src/client/recorder.ts";
 
 const RATE = 16000;
 const loud = () => new Float32Array(1600).fill(0.2); // 100 ms of speech

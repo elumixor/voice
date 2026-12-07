@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { encodeWav } from "../src/client/wav";
-import { voiceHandler } from "../src/server/handler";
+import { encodeWav } from "../src/client/wav.ts";
+import { voiceHandler } from "../src/server/handler.ts";
 
 const engine = {
   transcribe: async (wav: Uint8Array, o?: { prompt?: string }) => `${wav.length} ${o?.prompt ?? ""}`.trim(),

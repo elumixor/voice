@@ -3,7 +3,7 @@
  * (`{ text }` or `{ error }`); `{"ready":true}` once the model is loaded.
  */
 import { createInterface } from "node:readline";
-import { decodeWav } from "./wav";
+import { decodeWav } from "./wav.ts";
 
 const [dir, threads = "4"] = process.argv.slice(2);
 // biome-ignore lint/suspicious/noExplicitAny: sherpa-onnx-node ships no types

@@ -2,9 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { clean } from "../core/index";
-import type { Engine } from "./engine";
-import { helper, run } from "./process";
+import { clean } from "../core/index.ts";
+import type { Engine } from "./engine.ts";
+import { helper, run } from "./process.ts";
 
 export const PARAKEET_V3 = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
 
@@ -52,7 +52,7 @@ export function sherpaParakeet(options: SherpaOptions): Engine {
     () =>
       spawn(
         options.runtime ?? process.execPath,
-        [new URL("./sherpa-worker.ts", import.meta.url).pathname, dir, String(options.threads ?? 4)],
+        [new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url).pathname, dir, String(options.threads ?? 4)],
         {
           stdio: ["pipe", "pipe", "inherit"],
         },

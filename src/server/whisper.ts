@@ -2,8 +2,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { clean } from "../core/index";
-import type { Engine } from "./engine";
+import { clean } from "../core/index.ts";
+import type { Engine } from "./engine.ts";
 
 export interface WhisperOptions {
   /** A ggml model. Default large-v3-turbo q5_0 in ~/.cache/whisper. */

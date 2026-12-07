@@ -3,9 +3,9 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { clean } from "../core/index";
-import type { Engine } from "./engine";
-import { helper } from "./process";
+import { clean } from "../core/index.ts";
+import type { Engine } from "./engine.ts";
+import { helper } from "./process.ts";
 
 export interface CoreMLOptions {
   /** The `parakeet-serve` binary: a FluidAudio helper reading one audio path per stdin line. */

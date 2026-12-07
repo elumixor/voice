@@ -12,7 +12,7 @@ and kept, and the next words start a new piece, so every request stays short. Si
 bun add @elumixor/voice
 ```
 
-The package ships TypeScript sources (ESM), for Bun and bundlers (Vite, esbuild).
+ESM, with type declarations. Node >= 20 or Bun on the server.
 
 ## Modules
 

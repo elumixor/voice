@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Engine } from "./engine";
+import type { Engine } from "./engine.ts";
 
 export interface HandlerOptions {
   /** The largest recording taken (bytes). Default 4 MB (~2 minutes of 16 kHz speech). */
