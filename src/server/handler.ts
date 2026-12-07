@@ -30,12 +30,12 @@ export function voiceHandler(engine: Engine, options: HandlerOptions = {}) {
 export function voiceMiddleware(engine: Engine, options: HandlerOptions = {}) {
   const handle = voiceHandler(engine, options);
   return async (req: IncomingMessage, res: ServerResponse) => {
-    const chunks: Buffer[] = [];
-    for await (const c of req) chunks.push(c as Buffer);
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    for await (const c of req) chunks.push(new Uint8Array(c as Buffer));
     const out = await handle(
-      new Request(new URL(req.url ?? "/", "http://localhost"), {
+      new Request(new URL(req.url ?? "/", "http://localhost").href, {
         method: req.method,
-        body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
+        body: req.method === "POST" ? new Blob(chunks) : undefined,
       }),
     );
     res.statusCode = out.status;

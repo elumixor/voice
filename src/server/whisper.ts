@@ -61,7 +61,7 @@ export function whisperCpp(options: WhisperOptions = {}): Engine {
     async transcribe(wav, { prompt } = {}) {
       await server();
       const form = new FormData();
-      form.append("file", new Blob([wav as BlobPart], { type: "audio/wav" }), "a.wav");
+      form.append("file", new Blob([wav.slice()], { type: "audio/wav" }), "a.wav");
       form.append("response_format", "json");
       form.append("temperature", "0");
       if (prompt) form.append("prompt", prompt);

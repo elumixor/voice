@@ -15,7 +15,7 @@
   },
   "files": ["src"],
   "scripts": {
-    "lint": "tsc --noEmit && biome check src test",
+    "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && biome check src test",
     "lint:fix": "biome check --write src test",
     "test": "bun test"
   },
