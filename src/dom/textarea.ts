@@ -1,5 +1,5 @@
-import { joinPiece, layout } from "../core/index.ts";
-import type { Target } from "./target.ts";
+import { joinPiece, layout } from "../core/index";
+import type { Target } from "./target";
 
 /**
  * Dictation into a textarea: the live piece is always the end of its value, replaced as more is heard. A textarea

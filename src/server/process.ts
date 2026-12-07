@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { lineChannel } from "./lines.ts";
+import { lineChannel } from "./lines";
 
 /**
  * A helper process started on first use, its model kept loaded, and stopped after `idleMs` with no request (a speech

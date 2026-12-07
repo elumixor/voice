@@ -1,5 +1,5 @@
-import type { Transcribe } from "../core/index.ts";
-import { downsample, encodeWav, RATE, rms } from "./wav.ts";
+import type { Transcribe } from "../core/index";
+import { downsample, encodeWav, RATE, rms } from "./wav";
 
 /**
  * Dictation in the browser: the microphone is read as raw samples, and the current piece of speech is transcribed about

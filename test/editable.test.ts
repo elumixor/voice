@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { editableTarget } from "../src/dom/editable.ts";
-import { textareaTarget } from "../src/dom/textarea.ts";
+import { editableTarget } from "../src/dom/editable";
+import { textareaTarget } from "../src/dom/textarea";
 
 test("live text replaces itself, new words fade in, settle keeps it as text", () => {
   const el = document.createElement("div");

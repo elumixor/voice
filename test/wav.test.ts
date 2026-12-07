@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { downsample, encodeWav, rms } from "../src/client/wav.ts";
-import { decodeWav } from "../src/server/wav.ts";
+import { downsample, encodeWav, rms } from "../src/client/wav";
+import { decodeWav } from "../src/server/wav";
 
 test("encode -> decode round trip", () => {
   const s = new Float32Array([0, 0.5, -0.5, 1, -1]);

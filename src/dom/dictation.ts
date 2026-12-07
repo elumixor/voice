@@ -1,5 +1,5 @@
-import { createRecorder, type RecorderOptions } from "../client/recorder.ts";
-import type { Target } from "./target.ts";
+import { createRecorder, type RecorderOptions } from "../client/recorder";
+import type { Target } from "./target";
 
 export type DictationState = "idle" | "starting" | "listening" | "stopping";
 

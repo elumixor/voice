@@ -2,9 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { clean } from "../core/index.ts";
-import type { Engine } from "./engine.ts";
-import { helper, run } from "./process.ts";
+import { clean } from "../core/index";
+import type { Engine } from "./engine";
+import { helper, run } from "./process";
 
 export const PARAKEET_V3 = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
 

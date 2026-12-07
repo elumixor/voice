@@ -1,5 +1,5 @@
-import { joinPiece, layout } from "../core/index.ts";
-import type { Target } from "./target.ts";
+import { joinPiece, layout } from "../core/index";
+import type { Target } from "./target";
 
 /**
  * Dictation into a contenteditable: the piece being spoken is a real span in the text, at the caret where it began (else

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clean, joinPiece, layout, sharedWords, tokens } from "../src/core/index.ts";
+import { clean, joinPiece, layout, sharedWords, tokens } from "../src/core/index";
 
 test("tokens keep gaps", () => expect(tokens("a  b c")).toEqual(["a", "  ", "b", " ", "c"]));
 
