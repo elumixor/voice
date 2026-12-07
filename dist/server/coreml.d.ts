@@ -1,4 +1,4 @@
-import type { Engine } from "./engine.ts";
+import type { Engine } from "./engine.js";
 export interface CoreMLOptions {
     /** The `parakeet-serve` binary: a FluidAudio helper reading one audio path per stdin line. */
     binary?: string;

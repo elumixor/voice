@@ -1,4 +1,4 @@
-import type { Engine } from "./engine.ts";
+import type { Engine } from "./engine.js";
 export interface WhisperOptions {
     /** A ggml model. Default large-v3-turbo q5_0 in ~/.cache/whisper. */
     model?: string;

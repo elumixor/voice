@@ -44,7 +44,7 @@
     "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && biome check src test",
     "lint:fix": "biome check --write src test",
     "test": "bun test",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/dom/style.css dist/dom/style.css",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/dom/style.css dist/dom/style.css && find dist -name '*.d.ts' -exec sed -i.bak -E 's#(from \"\\.\\.?/[^\"]+)\\.ts\";#\\1.js\";#g' {} + && find dist -name '*.bak' -delete",
     "prepublishOnly": "bun run build"
   },
   "peerDependencies": {

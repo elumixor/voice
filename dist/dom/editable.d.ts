@@ -1,4 +1,4 @@
-import type { Target } from "./target.ts";
+import type { Target } from "./target.js";
 /**
  * Dictation into a contenteditable: the piece being spoken is a real span in the text, at the caret where it began (else
  * the end), its new and corrected words fading in. The words are text like any other: click one and fix it while you

@@ -1,4 +1,4 @@
-import type { Target } from "./target.ts";
+import type { Target } from "./target.js";
 /**
  * Dictation into a textarea: the live piece is always the end of its value, replaced as more is heard. A textarea
  * cannot style words, so a copy of its text is laid over it (the textarea's own text turns transparent while dictating,

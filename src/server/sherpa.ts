@@ -52,7 +52,11 @@ export function sherpaParakeet(options: SherpaOptions): Engine {
     () =>
       spawn(
         options.runtime ?? process.execPath,
-        [new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url).pathname, dir, String(options.threads ?? 4)],
+        [
+          new URL(`./sherpa-worker${import.meta.url.endsWith(".ts") ? ".ts" : ".js"}`, import.meta.url).pathname,
+          dir,
+          String(options.threads ?? 4),
+        ],
         {
           stdio: ["pipe", "pipe", "inherit"],
         },

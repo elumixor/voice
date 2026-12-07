@@ -1,3 +1,3 @@
-export { type HttpOptions, httpTranscriber } from "./http.ts";
-export { createRecorder, type Recorder, type RecorderOptions } from "./recorder.ts";
-export { downsample, encodeWav, RATE, rms } from "./wav.ts";
+export { type HttpOptions, httpTranscriber } from "./http.js";
+export { createRecorder, type Recorder, type RecorderOptions } from "./recorder.js";
+export { downsample, encodeWav, RATE, rms } from "./wav.js";

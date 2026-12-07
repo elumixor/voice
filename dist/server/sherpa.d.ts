@@ -1,4 +1,4 @@
-import type { Engine } from "./engine.ts";
+import type { Engine } from "./engine.js";
 export declare const PARAKEET_V3 = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
 export interface SherpaOptions {
     /** Where models are kept; the model is downloaded here when missing. */

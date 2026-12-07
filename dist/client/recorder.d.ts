@@ -1,4 +1,4 @@
-import type { Transcribe } from "../core/index.ts";
+import type { Transcribe } from "../core/index.js";
 /**
  * Dictation in the browser: the microphone is read as raw samples, and the current piece of speech is transcribed about
  * once a second, so its text grows while you speak (`onText`, the whole piece each time: a later pass may correct

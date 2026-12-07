@@ -1,5 +1,5 @@
-import { type RecorderOptions } from "../client/recorder.ts";
-import type { Target } from "./target.ts";
+import { type RecorderOptions } from "../client/recorder.js";
+import type { Target } from "./target.js";
 export type DictationState = "idle" | "starting" | "listening" | "stopping";
 export interface DictationOptions extends Omit<RecorderOptions, "onText" | "onDone"> {
     /** The state changed (for the mic button). */
