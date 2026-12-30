@@ -4,7 +4,7 @@ import { lineChannel } from "./lines.js";
  * A helper process started on first use, its model kept loaded, and stopped after `idleMs` with no request (a speech
  * model holds ~1 GB). Requests run one at a time; a helper that died is started again on the next request.
  */
-export function helper(start, idleMs) {
+export function helper(start, idleMs, timeoutMs) {
     let current;
     let idle;
     let busy = 0;
@@ -27,7 +27,7 @@ export function helper(start, idleMs) {
             process.on("exit", stop);
         }
         const proc = start();
-        current = { proc, channel: lineChannel(proc) };
+        current = { proc, channel: lineChannel(proc, timeoutMs) };
         return current;
     };
     return {
